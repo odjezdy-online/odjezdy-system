@@ -59,6 +59,7 @@ Vlastní vzhled zvládne kdokoli. Je to jeden JS soubor, návod je v **[docs/THE
 |---|---|
 | `S` / `Enter` | menu: poslední zastávka, předvolby, **výběr podle kraje → okresu → obce**, hledání |
 | `T` | další vzhled tabule |
+| `F` | filtr odjezdů: skrýt linky, cíle nebo nástupiště a nastavit čas docházky (pro každou zastávku zvlášť; jde to i z menu a z webové správy) |
 | myš | kurzor, klikání v menu, kolečko listuje, pravé tlačítko = zpět (v nastavení jde kurzor vypnout) |
 | `1`–`9` | rychlé přepnutí na naposledy použité zastávky |
 | `Q` | ukončit tabuli a otevřít shell (`exit` ji spustí znovu) |

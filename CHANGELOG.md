@@ -2,6 +2,11 @@
 
 Poznámky k vydání se berou odsud (sekce `## verze`) a ukazuje je i obrazovka Aktualizace v tabuli, proto jsou krátké a česky.
 
+## 0.5.18
+- Filtr odjezdů: u každé zastávky jde skrýt linky, cíle a nástupiště (klávesa F, menu nebo webová správa)
+- Čas docházky: spoje, které už nejde stihnout, se neukazují
+- Plynulejší LED tabule na slabších počítačích: kreslení snímku je několikanásobně rychlejší.
+
 ## 0.5.17
 - Změna velikosti okna virtuálního počítače (např. na 1920×1080) se teď projeví: tabule si při změně preferovaného rozlišení restartuje a nastaví ho sama
 - Natvrdo přeložený pomocník pro režim obrazovky je součástí balíčku aplikace i živého ISO (Alpine)

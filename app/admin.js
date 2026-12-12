@@ -4,7 +4,8 @@
 //   GET  /                 the page
 //   GET  /api/status       version, uptime, stop, theme, memory, load, temperature, displays, last data refresh, schedule
 //   GET  /api/stops?q=     stop search (for the stop picker)
-//   POST /api/config       { stop: <stop object from /api/stops>, theme, custom: {…}, schedule: [{days,from,to,brightness}] }
+//   POST /api/config       { stop: <stop object from /api/stops>, theme, custom: {…}, schedule: [{days,from,to,brightness}],
+//                            filter: { stop: <stop id>, walk, lines, dests, platforms } (arrays = hidden) }
 //   POST /api/action       { action: restart | reboot | poweroff | update | clear-cache }
 //   GET  /api/log          tail of the board log
 'use strict';
@@ -123,17 +124,21 @@ td,th{padding:4px 6px;text-align:left}table{border-collapse:collapse;width:100%}
 <div class="row"><label>Vzhled</label><select id="theme"></select></div>
 <div class="row"><label>Jas (%)</label><input id="br" type="number" min="10" max="100" step="5" style="width:90px"></div>
 <div class="row"><button id="save">Uložit</button><span class="msg" id="cm"></span></div></div>
+<div class="card"><h2>Filtr odjezdů</h2><div class="row"><label>Docházka (min)</label><input id="walk" type="number" min="0" max="60" style="width:90px"></div><div id="flt"></div>
+<div class="row"><button id="savef">Uložit filtr</button><span class="msg" id="fm"></span></div></div>
 <div class="card"><h2>Plán zapnutí a jasu</h2><p style="color:var(--dim);margin:0 0 8px">Pravidla se kontrolují shora; první platné vyhrává. Jas 0 = tabule zhasnutá. Mimo pravidla je plný jas.</p>
 <table id="sch"></table><div class="row"><button class="sec" id="addr">Přidat pravidlo</button><button id="savesch">Uložit plán</button><span class="msg" id="sm"></span></div></div>
 <div class="card"><h2>Akce</h2><div class="row"><button class="sec" data-a="restart">Restartovat tabuli</button><button class="sec" data-a="update">Zkontrolovat aktualizaci</button><button class="sec" data-a="clear-cache">Smazat mezipaměť</button><button class="bad" data-a="reboot">Restartovat počítač</button><button class="bad" data-a="poweroff">Vypnout</button></div><div class="msg" id="am"></div></div>
 <div class="card"><h2>Záznam</h2><div class="row"><button class="sec" id="lg">Načíst záznam</button></div><pre id="log"></pre></div>
 </div></main>
 <script>
-const $=s=>document.querySelector(s);let T=localStorage.getItem('odjezdyTok')||'',S=null,picked=null;
+const $=s=>document.querySelector(s);let T=localStorage.getItem('odjezdyTok')||'',S=null,picked=null,fDirty=false,F=null;
 async function api(p,o={}){const r=await fetch(p,{...o,headers:{'X-Admin-Token':T,'Content-Type':'application/json'}});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||r.status);return j}
 function fmt(s){return s.toFixed?s:s}
 function render(){const d=S;$('#st').innerHTML=[['Verze',d.version],['Zastávka',d.stop],['Vzhled',d.theme],['Doba běhu',d.uptime],['Paměť tabule',d.memory],['Volná paměť',d.free],['Zatížení',d.load],['Teplota',d.temp||'–'],['Data aktualizována',d.lastOk||'–'],['Jas teď',d.gain+' %'],['Displeje',d.displays]].map(([a,b])=>'<div><b>'+a+'</b>'+b+'</div>').join('');
-$('#theme').innerHTML=d.themes.map(t=>'<option value="'+t.id+'"'+(t.id===d.themeId?' selected':'')+'>'+t.name+'</option>').join('');$('#br').value=d.brightness;renderSch(d.schedule||[])}
+$('#theme').innerHTML=d.themes.map(t=>'<option value="'+t.id+'"'+(t.id===d.themeId?' selected':'')+'>'+t.name+'</option>').join('');$('#br').value=d.brightness;renderSch(d.schedule||[]);if(!fDirty)renderFlt(d.filter)}
+// built with DOM calls: destinations come from outside and must not be read as HTML; checked = shown
+function renderFlt(f){F=f;$('#walk').value=f.walk;const box=$('#flt');box.textContent='';for(const [g,title] of [['lines','Linky'],['dests','Cíle'],['platforms','Nástupiště']]){if(!f.options[g].length)continue;const row=document.createElement('div');row.className='row';const h=document.createElement('label');h.textContent=title;row.append(h);for(const o of f.options[g]){const l=document.createElement('span'),c=document.createElement('input');c.type='checkbox';c.checked=!o.hidden;c.dataset.g=g;c.value=o.value;l.append(c,' '+o.value);row.append(l)}box.append(row)}}
 function renderSch(r){$('#sch').innerHTML='<tr><th>Dny</th><th>Od</th><th>Do</th><th>Jas %</th><th></th></tr>'+r.map((x,i)=>'<tr><td><input data-i="'+i+'" data-k="days" value="'+(x.days||[1,2,3,4,5,6,7]).join(',')+'" style="width:130px"></td><td><input data-i="'+i+'" data-k="from" value="'+x.from+'" style="width:80px"></td><td><input data-i="'+i+'" data-k="to" value="'+x.to+'" style="width:80px"></td><td><input data-i="'+i+'" data-k="brightness" type="number" value="'+x.brightness+'" style="width:80px"></td><td><button class="sec" data-del="'+i+'">×</button></td></tr>').join('')}
 function readSch(){const rows=[...S.schedule||[]];document.querySelectorAll('#sch input').forEach(e=>{const i=+e.dataset.i,k=e.dataset.k;rows[i]=rows[i]||{};rows[i][k]=k==='days'?e.value.split(',').map(Number).filter(n=>n>=1&&n<=7):k==='brightness'?+e.value:e.value});return rows}
 async function load(){try{S=await api('/api/status');$('#login').hidden=true;$('#app').hidden=false;render()}catch(e){$('#login').hidden=false;$('#app').hidden=true;$('#lerr').textContent=e.message}}
@@ -141,6 +146,8 @@ $('#go').onclick=()=>{T=$('#tok').value.trim();localStorage.setItem('odjezdyTok'
 $('#sq').onclick=async()=>{const r=await api('/api/stops?q='+encodeURIComponent($('#q').value));$('#res').innerHTML=r.map((s,i)=>'<button class="sec" data-p="'+i+'">'+s.name+(s.city?' ('+s.city+')':'')+'</button>').join('');window._r=r};
 $('#res').onclick=e=>{const i=e.target.dataset.p;if(i!=null){picked=window._r[i];$('#q').value=picked.name;$('#cm').textContent='Vybráno: '+picked.name+' – uložte'}};
 $('#save').onclick=async()=>{try{await api('/api/config',{method:'POST',body:JSON.stringify({stop:picked||undefined,theme:$('#theme').value,custom:{brightness:+$('#br').value}})});picked=null;$('#cm').textContent='Uloženo';await load()}catch(e){$('#cm').textContent=e.message}};
+$('#flt').onchange=$('#walk').oninput=()=>{fDirty=true};
+$('#savef').onclick=async()=>{const f={stop:F.stop,walk:+$('#walk').value,lines:[],dests:[],platforms:[]};document.querySelectorAll('#flt input').forEach(c=>{if(!c.checked)f[c.dataset.g].push(c.value)});try{await api('/api/config',{method:'POST',body:JSON.stringify({filter:f})});fDirty=false;$('#fm').textContent='Uloženo';await load()}catch(e){$('#fm').textContent=e.message}};
 $('#addr').onclick=()=>{S.schedule=readSch();S.schedule.push({days:[1,2,3,4,5,6,7],from:'23:00',to:'05:00',brightness:0});renderSch(S.schedule)};
 $('#sch').onclick=e=>{if(e.target.dataset.del!=null){S.schedule=readSch();S.schedule.splice(+e.target.dataset.del,1);renderSch(S.schedule)}};
 $('#savesch').onclick=async()=>{try{await api('/api/config',{method:'POST',body:JSON.stringify({schedule:readSch()})});$('#sm').textContent='Uloženo';await load()}catch(e){$('#sm').textContent=e.message}};
