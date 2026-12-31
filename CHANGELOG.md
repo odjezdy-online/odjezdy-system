@@ -3,6 +3,7 @@
 Poznámky k vydání se berou odsud (sekce `## verze`) a ukazuje je i obrazovka Aktualizace v tabuli, proto jsou krátké a česky.
 
 ## 0.5.18
+- Výluky: linka se stejným číslem v jiném kraji už nedostane cizí výluku (450 v Ústí ukazovala výluku PID 450 u Sedlčan)
 - Filtr odjezdů: u každé zastávky jde skrýt linky, cíle a nástupiště (klávesa F, menu nebo webová správa)
 - Čas docházky: spoje, které už nejde stihnout, se neukazují
 - Plynulejší LED tabule na slabších počítačích: kreslení snímku je několikanásobně rychlejší.
